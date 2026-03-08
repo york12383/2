@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/2.2/ref/settings/
 """
 
 import os
+import importlib.util
 
 import pymysql
 
@@ -32,7 +33,6 @@ ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'music1.colaplusice.com']
 # Application definition
 
 INSTALLED_APPS = [
-    "simpleui",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -42,6 +42,10 @@ INSTALLED_APPS = [
     "rest_framework",
     "user",
 ]
+
+# Optional admin theme: enable only when installed to avoid dependency failures.
+if importlib.util.find_spec("simpleui") is not None:
+    INSTALLED_APPS.insert(0, "simpleui")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -133,3 +137,6 @@ STATICFILES_DIRS = (os.path.join(static, "static/"),)
 STATIC_URL = "/static/"
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
 MEDIA_URL = "/media/"
+
+
+DEFAULT_AUTO_FIELD = "django.db.models.AutoField"

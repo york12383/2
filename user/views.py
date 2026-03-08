@@ -3,7 +3,7 @@ from functools import wraps
 
 from django.core.cache import cache
 from django.core.paginator import Paginator
-from django.db.models import Q, Count
+from django.db.models import Avg, Q, Count
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse
@@ -34,8 +34,7 @@ def musics_paginator(musics, page):
     paginator = Paginator(musics, 6)
     if page is None:
         page = 1
-    musics = paginator.page(page)
-    return musics
+    return paginator.get_page(page)
 
 
 class JSONResponse(HttpResponse):
@@ -121,7 +120,7 @@ def search(request):  # 搜索
         key = request.POST["search"]
         request.session["search"] = key  # 记录搜索关键词解决跳页问题
     else:
-        key = request.session.get("search")  # 得到关键词
+        key = request.session.get("search", "")  # 得到关键词
     musics = Music.objects.filter(
         Q(name__icontains=key) | Q(lyric__icontains=key) | Q(artist__icontains=key)
     )  # 进行内容的模糊搜索
@@ -153,15 +152,16 @@ def score(request, music_id):
     # user = User.objects.get(id=user_id)
     music = Music.objects.get(id=music_id)
     score = float(request.POST.get("score"))
-    get, created = Rate.objects.get_or_create(user_id=user_id, music=music, defaults={"mark": score})
-    if created:
-        print('create data')
-        # 清理缓存
-        user_cache = USER_CACHE.format(user_id=user_id)
-        item_cache = ITEM_CACHE.format(user_id=user_id)
-        cache.delete(user_cache)
-        cache.delete(item_cache)
-        print('cache deleted')
+    rate, created = Rate.objects.get_or_create(user_id=user_id, music=music, defaults={"mark": score})
+    if not created and rate.mark != score:
+        rate.mark = score
+        rate.save(update_fields=["mark"])
+
+    # 清理缓存
+    user_cache = USER_CACHE.format(user_id=user_id)
+    item_cache = ITEM_CACHE.format(user_id=user_id)
+    cache.delete(user_cache)
+    cache.delete(item_cache)
 
     return redirect(reverse("music", args=(music_id,)))
 
@@ -230,7 +230,8 @@ def mycollect(request):
 def myjoin(request):
     user_id = request.session.get("user_id")
     user = User.objects.get(id=user_id)
-    user_actions = user.action_set.all()
+    relation = getattr(user, "action_set", None)
+    user_actions = relation.all() if relation is not None else []
     return render(request, "user/myaction.html", {"action": user_actions})
 
 
@@ -292,14 +293,14 @@ def latest_music(request):
 def golden_horse(request):
     page_number = request.GET.get("page", 1)
     music_cate = "金马奖"
-    musics = musics_paginator(Music.objects.filter(good=music_cate), page_number)
+    musics = musics_paginator(Music.objects.filter(tags__name=music_cate), page_number)
     return render(request, "user/item.html", {"musics": musics, "title": music_cate})
 
 
 def oscar(request):
     page_number = request.GET.get("page", 1)
     music_cate = "奥斯卡奖"
-    musics = musics_paginator(Music.objects.filter(good=music_cate), page_number)
+    musics = musics_paginator(Music.objects.filter(tags__name=music_cate), page_number)
     return render(request, "user/item.html", {"musics": musics, "title": music_cate})
 
 
@@ -311,6 +312,7 @@ def begin(request):
         if result:
             if result[0].email == email:
                 result[0].password = request.POST["password"]
+                result[0].save(update_fields=["password"])
                 return HttpResponse("修改密码成功")
             else:
                 return render(request, "user/begin.html", {"message": "注册时的邮箱不对"})
