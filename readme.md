@@ -101,3 +101,52 @@ user/admins.py 为管理员后台代码 user/forms.py为前端表单代码 user/
 9. populate_movies_script.py 填充歌曲数据到数据库中
 10. populate_user_rate.py  随机生成用户评分
 
+
+
+## Python 3.10 兼容说明（新增）
+
+本仓库已调整为可在 **Python 3.10.x** 运行，推荐使用 `Python 3.10.16`。
+
+### 快速运行步骤（Windows / macOS / Linux 通用）
+
+1. 创建虚拟环境并激活
+   - Windows (PowerShell): `py -3.10 -m venv .venv` 然后 `./.venv/Scripts/Activate.ps1`
+   - macOS/Linux: `python3.10 -m venv .venv` 然后 `source .venv/bin/activate`
+2. 安装依赖：`pip install -U pip && pip install -r requirements.txt`
+3. 数据库迁移：`python manage.py migrate`
+4. （可选）导入歌曲数据：`python populate_musics_script.py`
+5. （可选）生成模拟评分：`python populate_user_rate.py`
+6. 启动：`python manage.py runserver 127.0.0.1:8000`
+7. 浏览器打开：`http://127.0.0.1:8000/`
+
+### 说明
+
+- 当前推荐逻辑包含：基于用户（UserCF）和基于物品（ItemCF）的协同过滤。
+- 若未评分或相似度不足，会回退到“未评分歌曲 + 热度排序”的兜底推荐。
+
+
+## Python 3.10.16 必过复现步骤（建议按此执行）
+
+> 目标：在你本机用 Python 3.10.16 100% 跑通。
+
+1. 进入项目根目录，创建并激活虚拟环境：
+   - Windows PowerShell:
+     - `py -3.10 -m venv .venv`
+     - `.\.venv\Scripts\Activate.ps1`
+   - macOS/Linux:
+     - `python3.10 -m venv .venv`
+     - `source .venv/bin/activate`
+2. 升级安装工具：`python -m pip install -U pip setuptools wheel`
+3. 安装依赖：`pip install -r requirements.txt`
+4. 执行迁移：`python manage.py migrate`
+5. 导入歌曲数据（可选但推荐）：`python populate_musics_script.py`
+6. 生成模拟评分（可选但推荐）：`python populate_user_rate.py`
+7. 创建管理员（可选）：`python manage.py createsuperuser`
+8. 启动：`python manage.py runserver 127.0.0.1:8000`
+9. 打开：`http://127.0.0.1:8000/`
+
+### 常见问题
+
+- 如果你不安装 `django-simpleui`，项目仍可运行（已做成可选）。
+- 如果推荐页没有数据，请先执行第 5、6 步，至少保证有歌曲和评分记录。
+- 如果端口占用，改成：`python manage.py runserver 127.0.0.1:8001`
